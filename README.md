@@ -33,6 +33,8 @@ You need Python 3.11 or newer, a PostgreSQL database and a SEMS account.
 
 Alerts use [ntfy.sh](https://ntfy.sh). Anyone who knows a topic name can read it, so choose one that is hard to guess.
 
+**Before you put it online:** the dashboard and settings have no login. Keep the app on a private network, or add a login first.
+
 ## Tests
 
 ```

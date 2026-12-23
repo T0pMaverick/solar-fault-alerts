@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: solar-critical-warning
+    name: solar-fault-alerts
     env: python
     plan: free
     buildCommand: "pip install -r requirements.txt"
