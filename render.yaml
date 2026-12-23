@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: solar-critical-warning
+    env: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: APP_ENV
+        value: production
+      - key: POLL_INTERVAL_SECONDS
+        value: "60"
+      - key: SEMS_USERNAME
+        scope: secret
+      - key: SEMS_PASSWORD
+        scope: secret
+      - key: SEMS_POWER_STATION_ID
+        scope: secret
+      - key: DATABASE_URL
+        scope: secret
+      - key: NTFY_ENABLED
+        value: "true"
+      - key: NTFY_TOPIC
+        scope: secret
+      - key: NTFY_URL
+        value: "https://ntfy.sh"
+      - key: SMTP_ENABLED
+        value: "false"
+      - key: TWILIO_ENABLED
+        value: "false"
+
+databases:
+  - name: solar-db
+    databaseName: solar_db
+    user: solar_user
+    plan: free

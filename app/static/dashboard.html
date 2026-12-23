@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Monitor</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --warn: #b45309;
+      --ok: #166534;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top right, #e0f2fe, #f8fafc 30%, #f5f7fb 70%);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .meta { color: var(--muted); font-size: 0.92rem; }
+    .actions { display: flex; gap: 10px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    }
+    .label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .value { font-size: 1.25rem; font-weight: 700; }
+    .section-title { margin: 18px 0 8px; font-size: 1.05rem; }
+    .sub-meta { color: var(--muted); font-size: 0.82rem; margin-bottom: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+      vertical-align: top;
+    }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    .sev-critical { color: var(--danger); font-weight: 700; }
+    .sev-major { color: var(--warn); font-weight: 700; }
+    .sev-warning { color: var(--warn); }
+    .sev-info { color: var(--ok); }
+    .empty { color: var(--muted); padding: 14px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; }
+    .chart-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    canvas { width: 100%; height: 220px; display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .fault-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .fault-card-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.9rem;
+    }
+    .fault-card-row:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .fault-card-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .fault-card-value {
+      font-weight: 700;
+    }
+    .active-badge {
+      display: inline-block;
+      background: var(--ok);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .inactive-badge {
+      display: inline-block;
+      background: #9ca3af;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .inverter-status-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      margin-bottom: 16px;
+    }
+    .inverter-status-card.active {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.02);
+    }
+    .inverter-status-card.inactive {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.02);
+    }
+    .inverter-status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .inverter-status-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: white;
+    }
+    .status-badge.active {
+      background: var(--ok);
+    }
+    .status-badge.inactive {
+      background: var(--danger);
+    }
+    .inverter-status-reason {
+      font-size: 0.95rem;
+      color: #374151;
+      line-height: 1.5;
+    }
+    .inverter-status-reason.inactive {
+      color: var(--danger);
+      font-weight: 600;
+    }
+    pre {
+      margin: 0;
+      max-height: 140px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-size: 0.8rem;
+      color: #0f172a;
+    }
+    .fault-code-reference {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .fault-code-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .fault-code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .fault-code {
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .fault-category {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      background: #f3f4f6;
+      border-radius: 4px;
+      color: #4b5563;
+    }
+    .fault-code-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 6px;
+    }
+    .fault-code-desc {
+      font-size: 0.85rem;
+      color: #6b7280;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+    .fault-code-action {
+      font-size: 0.82rem;
+      color: #374151;
+      padding: 8px;
+      background: #f9fafb;
+      border-left: 3px solid var(--accent);
+      border-radius: 3px;
+    }
+    .fault-code-action::before {
+      content: "→ ";
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .fault-group-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-left: 6px;
+    }
+    .fault-group-badge.ac_grid_issues {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .fault-group-badge.ac_grid_critical {
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+    /* ===== SETTINGS STYLES ===== */
+    .settings-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      margin-bottom: 16px;
+    }
+    .settings-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .settings-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .settings-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .settings-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .settings-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .settings-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .settings-control input[type="number"] {
+      width: 80px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .settings-unit {
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-width: 80px;
+    }
+    .settings-btn {
+      padding: 8px 16px;
+      background: var(--accent);
+      color: white;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .settings-btn:hover {
+      opacity: 0.9;
+    }
+    .settings-info {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-height: 20px;
+    }
+    .settings-info.success {
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .settings-info.error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    /* Toggle Switch */
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .toggle-switch input {
+      display: none;
+    }
+    .toggle-slider {
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      background-color: #ccc;
+      border-radius: 12px;
+      position: relative;
+      transition: background-color 0.3s;
+    }
+    .toggle-slider::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background-color: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: var(--accent);
+    }
+    .toggle-switch input:checked + .toggle-slider::after {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Solar Monitor Dashboard</h1>
+        <div class="meta" id="updated">Waiting for first poll...</div>
+      </div>
+      <div class="actions">
+        <button id="refresh">Refresh</button>
+        <button class="primary" id="poll">Poll now</button>
+      </div>
+    </div>
+
+    <div class="grid" id="stats"></div>
+
+    <div class="inverter-status-card" id="inverter-status">
+      <div class="inverter-status-header">
+        <div class="inverter-status-title">Inverter Status</div>
+        <span class="status-badge active">ACTIVE</span>
+      </div>
+      <div class="inverter-status-reason">System operating normally</div>
+    </div>
+
+    <h2 class="section-title">Lifetime Fault Statistics (by Code)</h2>
+    <div id="fault-stats"></div>
+
+    <h2 class="section-title">Recent Alarms and Faults</h2>
+    <div id="alarms"></div>
+
+    <!-- DYNAMIC SETTINGS SECTION -->
+    <h2 class="section-title">⚙️ System Settings</h2>
+    <div class="settings-card">
+      <div class="settings-rows">
+        <div class="settings-row">
+          <div class="settings-label">
+            <span class="settings-name">Polling Frequency</span>
+            <span class="settings-desc">How often the system checks SEMS for new events</span>
+          </div>
+          <div class="settings-control">
+            <input type="number" id="pollInterval" min="10" max="3600" step="5" value="60" />
+            <span class="settings-unit">seconds</span>
+            <button onclick="saveSettingPollInterval()" class="settings-btn">Save</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label">
+            <span class="settings-name">Reminder Frequency</span>
+            <span class="settings-desc">How often to resend notifications for ongoing faults</span>
+          </div>
+          <div class="settings-control">
+            <input type="number" id="reminderInterval" min="10" max="3600" step="5" value="60" />
+            <span class="settings-unit">seconds</span>
+            <button onclick="saveSettingReminderInterval()" class="settings-btn">Save</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-label">
+            <span class="settings-name">Push Notifications (ntfy.sh)</span>
+            <span class="settings-desc">Send alerts to your phone via ntfy.sh topic</span>
+          </div>
+          <div class="settings-control">
+            <label class="toggle-switch">
+              <input type="checkbox" id="ntfyToggle" checked />
+              <span class="toggle-slider"></span>
+            </label>
+            <span id="ntfyStatus">Enabled</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-info" id="settingsStatus"></div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h2 class="section-title">Ongoing Faults</h2>
+        <div id="ongoing-faults"></div>
+      </div>
+      <div>
+        <h2 class="section-title">Recovered Faults</h2>
+        <div id="recovered-faults"></div>
+      </div>
+    </div>
+
+    <h2 class="section-title">All Historical Faults Since Inception <span style="font-weight: 300; font-size: 0.85rem;">(<span id="hist-fault-count">0</span> unique codes)</span></h2>
+    <div class="sub-meta" style="margin-bottom: 8px;">Deduplicated by fault code, sorted by most recent</div>
+    <div id="historical-faults"></div>
+
+    <h2 class="section-title">Solar Generation History</h2>
+    <div class="sub-meta">Last stored points from SEMS chart API</div>
+    <div class="chart-box">
+      <canvas id="genChart" width="1000" height="220"></canvas>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h2 class="section-title">Connectivity (1-min Polls)</h2>
+        <div id="connectivity"></div>
+      </div>
+      <div>
+        <h2 class="section-title">Latest Data Packet</h2>
+        <div id="packets"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sri Lankan time = UTC +5:30
+    const SL_OFFSET_MS = 5.5 * 60 * 60 * 1000; // 19800000
+
+    function formatToSLTime(isoString) {
+      if (!isoString) return '-';
+      try {
+        // Parse UTC timestamp
+        const utcDate = new Date(isoString);
+        // Add offset to get SL time
+        const slDate = new Date(utcDate.getTime() + SL_OFFSET_MS);
+        
+        // Format as HH:MM DD-MM-YYYY
+        const hours = String(slDate.getUTCHours()).padStart(2, '0');
+        const minutes = String(slDate.getUTCMinutes()).padStart(2, '0');
+        const day = String(slDate.getUTCDate()).padStart(2, '0');
+        const month = String(slDate.getUTCMonth() + 1).padStart(2, '0');
+        const year = slDate.getUTCFullYear();
+        
+        return `${hours}:${minutes} ${day}-${month}-${year}`;
+      } catch {
+        return isoString;
+      }
+    }
+
+    function safe(v, suffix = "") {
+      if (v === null || v === undefined || v === "") return "-";
+      return `${v}${suffix}`;
+    }
+
+    function severityClass(value) {
+      const s = (value || "warning").toLowerCase();
+      return `sev-${s}`;
+    }
+
+    function renderStats(summary, poll) {
+      const stats = [
+        ["Station", safe(summary.station_name)],
+        ["Site ID", safe(summary.site_id)],
+        ["PV Power", safe(summary.pv_power_w, " W")],
+        ["Load", safe(summary.load_w, " W")],
+        ["Grid", safe(summary.grid_w, " W")],
+        ["Battery SOC", safe(summary.battery_soc, " %")],
+        ["Day Energy", safe(summary.day_energy_kwh, " kWh")],
+        ["Total Energy", safe(summary.total_energy_kwh, " kWh")],
+        ["Inverter Temp", safe(summary.inverter_temp_c, " C")],
+        ["Open Alarms", safe(poll.open_events_count)],
+      ];
+
+      const html = stats.map(([label, value]) => `
+        <div class="card">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("stats").innerHTML = html;
+    }
+
+    function renderAlarms(items, faultCodeMeanings = {}) {
+      if (!items || items.length === 0) {
+        document.getElementById("alarms").innerHTML = '<div class="empty">No alarms found in recent records.</div>';
+        return;
+      }
+
+      // Deduplicate: keep only latest occurrence per fault code + inverter combo
+      const dedupMap = new Map();
+      items.forEach((it) => {
+        const key = `${it.event_code}||${it.inverter_id}`;
+        const existing = dedupMap.get(key);
+        // Keep if newer (or if no existing)
+        if (!existing || new Date(it.detected_at) > new Date(existing.detected_at)) {
+          dedupMap.set(key, it);
+        }
+      });
+
+      const dedupItems = Array.from(dedupMap.values())
+        .sort((a, b) => new Date(b.detected_at) - new Date(a.detected_at));
+
+      const rows = dedupItems.map((it) => {
+        const code = it.event_code || "-";
+        const faultInfo = faultCodeMeanings[code];
+        const meaningfulName = faultInfo ? faultInfo.name : code;
+        const category = faultInfo ? faultInfo.category : 'Unknown';
+        const group = faultInfo ? (faultInfo.group ? faultInfo.group.replace(/_/g, ' ').toUpperCase() : 'N/A') : 'N/A';
+        
+        return `
+          <tr>
+            <td>${formatToSLTime(it.detected_at)}</td>
+            <td style="font-weight: 700;">${code}</td>
+            <td><strong>${meaningfulName}</strong><br><span style="font-size: 0.8rem; color: #6b7280;">Category: ${category}</span></td>
+            <td class="${severityClass(it.severity)}">${it.severity || "warning"}</td>
+            <td>${it.status || "open"}</td>
+            <td>${it.message || "-"}</td>
+            <td style="font-size: 0.75rem; background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">${group}</td>
+            <td>${it.inverter_id || "-"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("alarms").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Detected</th>
+              <th>Code</th>
+              <th>Fault Name</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Message</th>
+              <th>Group</th>
+              <th>Inverter</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderFaultLifecycle(tableId, items, emptyText, timeField, faultCodeMeanings = {}) {
+      if (!items || items.length === 0) {
+        document.getElementById(tableId).innerHTML = `<div class="empty">${emptyText}</div>`;
+        return;
+      }
+
+      const rows = items.slice(0, 150).map((it) => {
+        const code = it.event_code || '-';
+        const faultInfo = faultCodeMeanings[code];
+        const meaningfulName = faultInfo ? faultInfo.name : code;
+        const category = faultInfo ? faultInfo.category : 'Unknown';
+        const group = faultInfo ? (faultInfo.group ? faultInfo.group.replace(/_/g, ' ').toUpperCase() : 'N/A') : 'N/A';
+        
+        return `
+          <tr>
+            <td>${formatToSLTime(it[timeField])}</td>
+            <td style="font-weight: 700;">${code}</td>
+            <td><strong>${meaningfulName}</strong><br><span style="font-size: 0.8rem; color: #6b7280;">Category: ${category}</span></td>
+            <td>${it.fault_type || '-'}</td>
+            <td class="${severityClass(it.severity)}">${it.severity || 'warning'}</td>
+            <td>${it.message || '-'}</td>
+            <td style="font-size: 0.75rem; background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">${group}</td>
+            <td>${it.inverter_id || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById(tableId).innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>${timeField === 'cleared_at' ? 'Recovered At' : 'Occurred At'}</th>
+              <th>Code</th>
+              <th>Fault Name</th>
+              <th>Fault Type</th>
+              <th>Severity</th>
+              <th>Message</th>
+              <th>Group</th>
+              <th>Inverter</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderAllAlarms(items) {
+      const capped = (items || []).slice(0, 500);
+      if (capped.length === 0) {
+        document.getElementById("all-alarms").innerHTML = '<div class="empty">No historical alarms stored yet.</div>';
+        return;
+      }
+
+      const rows = capped.map((it) => `
+        <tr>
+          <td>${formatToSLTime(it.detected_at)}</td>
+          <td>${it.event_code || "-"}</td>
+          <td class="${severityClass(it.severity)}">${it.severity || "warning"}</td>
+          <td>${it.status || "open"}</td>
+          <td>${it.message || "-"}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("all-alarms").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Detected</th>
+              <th>Code</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderConnectivity(connectivity, poll) {
+      const html = `
+        <div class="card"><div class="label">Recent Polls</div><div class="value">${safe(connectivity?.recent_polls)}</div></div>
+        <div class="card"><div class="label">Success Count</div><div class="value">${safe(connectivity?.success_count)}</div></div>
+        <div class="card"><div class="label">Success Rate</div><div class="value">${safe(connectivity?.success_rate_pct, ' %')}</div></div>
+        <div class="card"><div class="label">Last Poll Latency</div><div class="value">${safe(poll?.latency_ms, ' ms')}</div></div>
+        <div class="card"><div class="label">Packets in Last Poll</div><div class="value">${safe(poll?.packet_count)}</div></div>
+        <div class="card"><div class="label">Last Error</div><div class="value">${safe(connectivity?.last_error)}</div></div>
+      `;
+      document.getElementById("connectivity").innerHTML = `<div class="grid">${html}</div>`;
+    }
+
+    function renderPackets(items) {
+      if (!items || items.length === 0) {
+        document.getElementById("packets").innerHTML = '<div class="empty">No packet logs yet.</div>';
+        return;
+      }
+      // Show only latest 1-2 packets
+      const limited = items.slice(0, 2);
+      const rows = limited.map((it) => {
+        const preview = JSON.stringify(it.payload || {}, null, 2).slice(0, 500);
+        return `
+          <tr>
+            <td>${formatToSLTime(it.received_at)}</td>
+            <td>${it.endpoint || '-'}</td>
+            <td>${it.status_code || '-'}</td>
+            <td>${it.latency_ms || '-'} ms</td>
+            <td><pre>${preview}</pre></td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('packets').innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Received</th><th>Endpoint</th><th>Status</th><th>Latency</th><th>Payload Preview</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderFaultStatsCards(items, faultCodeMeanings = {}) {
+      if (!items || items.length === 0) {
+        document.getElementById("fault-stats").innerHTML = '<div class="empty">No fault statistics available yet.</div>';
+        return;
+      }
+
+      const html = items.map((stat) => {
+        const isActive = stat.current_status === 'occurred';
+        const statusLabel = stat.current_status === 'recovered' ? 'Last Recovered' : 'Currently Active Since';
+        const statusTime = stat.current_status === 'recovered' ? stat.last_recovered : stat.last_occurred;
+        
+        // Get meaningful fault name
+        const faultInfo = faultCodeMeanings[stat.event_code];
+        const faultName = faultInfo ? faultInfo.name : stat.event_code;
+        const faultCategory = faultInfo ? faultInfo.category : 'Unknown';
+        
+        return `
+        <div class="fault-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <div>
+              <div style="font-weight: 700; font-size: 0.95rem;">${stat.event_code}</div>
+              <div style="font-size: 0.85rem; color: #6b7280; margin-top: 2px;">${faultName}</div>
+              <div style="font-size: 0.75rem; color: #9ca3af; margin-top: 1px;">Category: ${faultCategory}</div>
+            </div>
+            <span class="${isActive ? 'active-badge' : 'inactive-badge'}">
+              ${isActive ? 'ACTIVE' : 'RESOLVED'}
+            </span>
+          </div>
+          <div class="fault-card-row">
+            <span class="fault-card-label">First Occurred</span>
+            <span class="fault-card-value">${formatToSLTime(stat.first_occurred)}</span>
+          </div>
+          <div class="fault-card-row">
+            <span class="fault-card-label">${statusLabel}</span>
+            <span class="fault-card-value">${statusTime ? formatToSLTime(statusTime) : 'N/A'}</span>
+          </div>
+          <div class="fault-card-row">
+            <span class="fault-card-label">Total Occurrences</span>
+            <span class="fault-card-value">${stat.total_occurrences || 0}</span>
+          </div>
+          <div class="fault-card-row">
+            <span class="fault-card-label">Fault Type</span>
+            <span class="fault-card-value">${stat.fault_type || 'fault'}</span>
+          </div>
+          <div class="fault-card-row">
+            <span class="fault-card-label">Severity</span>
+            <span class="fault-card-value" style="color: var(--danger);">${stat.severity || 'warning'}</span>
+          </div>
+        </div>
+      `}).join('');
+
+      document.getElementById("fault-stats").innerHTML = `<div class="grid-2">${html}</div>`;
+    }
+
+    function renderHistoricalFaults(items, faultCodeMeanings = {}) {
+      if (!items || items.length === 0) {
+        document.getElementById("historical-faults").innerHTML = '<div class="empty">No historical faults discovered yet.</div>';
+        document.getElementById("hist-fault-count").textContent = "0";
+        return;
+      }
+
+      document.getElementById("hist-fault-count").textContent = items.length;
+
+      // Extract and format fault details
+      const rows = items.slice(0, 200).map((fault) => {
+        const code = fault.alarmCode || fault.code || fault.faultCode || 'UNKNOWN';
+        const msg = fault.alarmName || fault.message || fault.msg || '-';
+        const time = fault.gmtCreate || fault.createTime || fault.time || '-';
+        const formatted_time = time !== '-' ? formatToSLTime(time) : '-';
+        
+        // Get meaningful fault info if available
+        const faultInfo = faultCodeMeanings[code];
+        const meaningfulName = faultInfo ? faultInfo.name : code;
+        const description = faultInfo ? faultInfo.description : msg;
+        const category = faultInfo ? faultInfo.category : 'Unknown';
+        const group = faultInfo ? (faultInfo.group ? faultInfo.group.replace(/_/g, ' ').toUpperCase() : 'N/A') : 'N/A';
+        
+        return `
+          <tr>
+            <td>${formatted_time}</td>
+            <td style="font-weight: 700;">${code}</td>
+            <td><strong>${meaningfulName}</strong><br><span style="font-size: 0.8rem; color: #6b7280;">Category: ${category}</span></td>
+            <td><span style="font-size: 0.85rem;">${description}</span></td>
+            <td><span style="font-size: 0.75rem; background: #f0f0f0; padding: 2px 6px; border-radius: 3px;">${group}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById("historical-faults").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Last Detected (SL Time)</th>
+              <th>Fault Code</th>
+              <th>Fault Name</th>
+              <th>Description</th>
+              <th>Group</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderGenerationChart(points) {
+      const canvas = document.getElementById('genChart');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!points || points.length === 0) {
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '14px Segoe UI';
+        ctx.fillText('No generation history yet', 20, 30);
+        return;
+      }
+
+      const ys = points.map(p => Number(p.power_w) || 0);
+      const maxY = Math.max(...ys, 1);
+      const minY = Math.min(...ys, 0);
+      const pad = 24;
+      const innerW = w - pad * 2;
+      const innerH = h - pad * 2;
+
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        const y = pad + (innerH / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(w - pad, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        const x = pad + (i / Math.max(points.length - 1, 1)) * innerW;
+        const yNorm = (Number(p.power_w) - minY) / Math.max(maxY - minY, 1);
+        const y = h - pad - yNorm * innerH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '12px Segoe UI';
+      ctx.fillText(`Max ${maxY.toFixed(0)} W`, 8, 14);
+      ctx.fillText(`Min ${minY.toFixed(0)} W`, 8, h - 8);
+    }
+
+    function renderInverterStatus(faultStats = []) {
+      // Determine inverter status based on ongoing faults
+      const ongoingFaults = (faultStats || []).filter(f => f.current_status === 'occurred');
+      
+      const statusCard = document.getElementById('inverter-status');
+      const badge = statusCard.querySelector('.status-badge');
+      const reason = statusCard.querySelector('.inverter-status-reason');
+      
+      if (ongoingFaults.length === 0) {
+        // Active - no ongoing faults
+        statusCard.classList.remove('inactive');
+        statusCard.classList.add('active');
+        badge.textContent = 'ACTIVE';
+        badge.classList.remove('inactive');
+        badge.classList.add('active');
+        reason.textContent = 'System operating normally - no active faults detected';
+        reason.classList.remove('inactive');
+      } else {
+        // Inactive - determine reason by fault codes
+        // Check for Utility Loss (most critical)
+        const utilityLoss = ongoingFaults.find(f => f.event_code === 'E-G2-9-17-ET');
+        if (utilityLoss) {
+          statusCard.classList.remove('active');
+          statusCard.classList.add('inactive');
+          badge.textContent = 'INACTIVE';
+          badge.classList.remove('active');
+          badge.classList.add('inactive');
+          reason.textContent = '⚠️ Grid Power Lost / Utility Outage - Inverter cannot operate without grid connection (E-G2-9-17-ET)';
+          reason.classList.add('inactive');
+          return;
+        }
+        
+        // Check for other grid parameter issues
+        const gridIssues = ongoingFaults.filter(f => 
+          ['E-G2-4-29', 'E-G2-2-30', 'E-G2-9-9-EI'].includes(f.event_code)
+        );
+        if (gridIssues.length > 0) {
+          const codes = gridIssues.map(f => f.event_code).join(', ');
+          statusCard.classList.remove('active');
+          statusCard.classList.add('inactive');
+          badge.textContent = 'INACTIVE';
+          badge.classList.remove('active');
+          badge.classList.add('inactive');
+          reason.textContent = `⚠️ Grid Connection Issues Detected - Unstable or missing grid signal (${codes}). Check AC wiring, breaker, and grid stability.`;
+          reason.classList.add('inactive');
+          return;
+        }
+        
+        // Generic inactive state for other faults
+        statusCard.classList.remove('active');
+        statusCard.classList.add('inactive');
+        badge.textContent = 'WARNING';
+        badge.classList.remove('active');
+        badge.classList.add('inactive');
+        reason.textContent = `⚠️ Active Faults Detected - ${ongoingFaults.length} fault(s) occurring: ${ongoingFaults.map(f => f.event_code).join(', ')}`;
+        reason.classList.add('inactive');
+      }
+    }
+
+    async function refresh() {
+      const dashRes = await fetch('/api/dashboard');
+      const data = await dashRes.json();
+      
+      // Store current polling interval for display
+      const pollInterval = data.poll_interval_seconds || 60;
+      
+      const statsRes = await fetch('/api/fault-stats');
+      const statsData = await statsRes.json();
+      
+      let faultCodesMapping = {};
+      try {
+        const faultCodesRes = await fetch('/api/fault-codes');
+        const faultCodesData = await faultCodesRes.json();
+        // Support both 'fault_codes' and 'codes' keys for backward compatibility
+        faultCodesMapping = faultCodesData.fault_codes || faultCodesData.codes || {};
+      } catch (err) {
+        console.warn("Failed to fetch fault code meanings:", err);
+      }
+      
+      const histRes = await fetch('/api/history/all-faults?limit=1000');
+      const histData = await histRes.json();
+      
+      renderStats(data.summary || {}, data.poll || {});
+      renderInverterStatus(statsData.items || []);
+      renderFaultStatsCards(statsData.items || [], faultCodesMapping);
+      renderAlarms(data.recent_events || [], faultCodesMapping);
+      renderFaultLifecycle('ongoing-faults', data.ongoing_faults || [], 'No ongoing faults at this moment.', 'detected_at', faultCodesMapping);
+      renderFaultLifecycle('recovered-faults', data.recovered_faults || [], 'No recovered faults recorded yet.', 'cleared_at', faultCodesMapping);
+      renderHistoricalFaults(histData.faults || [], faultCodesMapping);
+      renderConnectivity(data.connectivity || {}, data.poll || {});
+      renderPackets(data.packets || []);
+      renderGenerationChart(data.generation_history || []);
+      document.getElementById('updated').textContent = `Last poll: ${formatToSLTime(data.poll?.fetched_at)} | Refresh every ${pollInterval}s`;
+    }
+
+    // ===== DYNAMIC SETTINGS MANAGEMENT =====
+
+    async function loadSettings() {
+      try {
+        const res = await fetch('/api/settings');
+        const data = await res.json();
+        if (data.status === 'ok' && data.settings) {
+          const settings = data.settings;
+          document.getElementById('pollInterval').value = settings.poll_interval_seconds || 60;
+          document.getElementById('reminderInterval').value = settings.reminder_interval_seconds || 60;
+          const checkbox = document.getElementById('ntfyToggle');
+          checkbox.checked = settings.ntfy_enabled === true;
+          updateNtfyStatusDisplay();
+        }
+      } catch (err) {
+        console.warn('Failed to load settings:', err);
+      }
+    }
+
+    async function saveSettingPollInterval() {
+      const seconds = parseInt(document.getElementById('pollInterval').value);
+      if (seconds < 10 || seconds > 3600) {
+        showSettingsStatus('error', 'Polling interval must be between 10 and 3600 seconds');
+        return;
+      }
+      
+      try {
+        const res = await fetch('/api/settings/poll-interval', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ seconds })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showSettingsStatus('success', `✓ Polling interval set to ${seconds} seconds`);
+        } else {
+          showSettingsStatus('error', data.detail || 'Failed to update polling interval');
+        }
+      } catch (err) {
+        showSettingsStatus('error', 'Failed to save polling interval: ' + err.message);
+      }
+    }
+
+    async function saveSettingReminderInterval() {
+      const seconds = parseInt(document.getElementById('reminderInterval').value);
+      if (seconds < 10 || seconds > 3600) {
+        showSettingsStatus('error', 'Reminder interval must be between 10 and 3600 seconds');
+        return;
+      }
+      
+      try {
+        const res = await fetch('/api/settings/reminder-interval', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ seconds })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showSettingsStatus('success', `✓ Reminder interval set to ${seconds} seconds`);
+        } else {
+          showSettingsStatus('error', data.detail || 'Failed to update reminder interval');
+        }
+      } catch (err) {
+        showSettingsStatus('error', 'Failed to save reminder interval: ' + err.message);
+      }
+    }
+
+    // Store reference to prevent adding duplicate listeners
+    let ntfyListenerInitialized = false;
+
+    async function initializeNtfyToggle() {
+      if (ntfyListenerInitialized) return; // Only initialize once
+      
+      const checkbox = document.getElementById('ntfyToggle');
+      checkbox.addEventListener('change', async (e) => {
+        const enabled = e.target.checked;
+        try {
+          const res = await fetch('/api/settings/ntfy-toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            document.getElementById('ntfyStatus').textContent = enabled ? 'Enabled' : 'Disabled';
+            showSettingsStatus('success', `✓ Push notifications ${enabled ? 'enabled' : 'disabled'}`);
+          } else {
+            showSettingsStatus('error', data.detail || 'Failed to toggle notifications');
+            e.target.checked = !enabled;
+          }
+        } catch (err) {
+          showSettingsStatus('error', 'Failed to toggle notifications: ' + err.message);
+          e.target.checked = !enabled;
+        }
+      });
+      
+      ntfyListenerInitialized = true;
+    }
+
+    function updateNtfyStatusDisplay() {
+      const checkbox = document.getElementById('ntfyToggle');
+      document.getElementById('ntfyStatus').textContent = checkbox.checked ? 'Enabled' : 'Disabled';
+    }
+
+    function showSettingsStatus(type, message) {
+      const elem = document.getElementById('settingsStatus');
+      elem.textContent = message;
+      elem.className = `settings-info ${type}`;
+      setTimeout(() => {
+        elem.textContent = '';
+        elem.className = 'settings-info';
+      }, 5000);
+    }
+
+    document.getElementById('refresh').addEventListener('click', refresh);
+    document.getElementById('poll').addEventListener('click', async () => {
+      await fetch('/api/poll-now', { method: 'POST' });
+      await refresh();
+    });
+
+    initializeNtfyToggle();
+    loadSettings();
+    refresh();
+    setInterval(refresh, 60000);
+  </script>
+</body>
+</html>

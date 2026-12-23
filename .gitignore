@@ -1,0 +1,124 @@
+## ==========================================
+## Solar Critical Warning Detection
+## Git Ignore Configuration
+## ==========================================
+
+# === PYTHON COMPILED FILES ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# === PYTHON BUILD & DISTRIBUTION ===
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+PIPFILE.lock
+*.whl
+
+# === VIRTUAL ENVIRONMENTS ===
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv_*
+
+# === IDE & EDITOR ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.sublime-project
+*.sublime-workspace
+.atom/
+.project
+.pydevproject
+
+# === ENVIRONMENT & SECRETS ===
+# NEVER commit .env with real credentials!
+.env
+.env.local
+.env.*.local
+.env.prod
+*.pem
+*.key
+
+# === DATABASE FILES ===
+# Keep SQLite out (use PostgreSQL for prod)
+*.db
+*.sqlite
+*.sqlite3
+local_db/
+
+# === LOGS ===
+*.log
+logs/
+*.log.*
+
+# === TEMPORARY FILES ===
+*.tmp
+*.temp
+*.bak
+*.backup
+*.cache
+.cache/
+
+# === OS FILES ===
+.DS_Store
+Thumbs.db
+.AppleDouble
+.LSOverride
+._*
+
+# === TEST COVERAGE ===
+.coverage
+.pytest_cache/
+htmlcov/
+.tox/
+
+# === TYPE CHECKING ===
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# === DEPLOYMENT & BUILD ===
+# Render build artifacts
+node_modules/
+dist/
+build/
+
+# === NODE/JAVASCRIPT (if added later) ===
+package-lock.json
+yarn.lock
+
+# Test files (keep in git, but exclude caches)
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Render
+.render
+
+# Misc
+*.log
+temp/
+tmp/

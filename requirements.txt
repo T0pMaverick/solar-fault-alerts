@@ -1,0 +1,24 @@
+# Core Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+
+# HTTP Client
+httpx>=0.27.0
+
+# Configuration
+pydantic-settings>=2.3.0
+
+# Scheduling
+apscheduler>=3.10.4
+
+# Email Support
+aiosmtplib>=3.0.1
+
+# SMS Support (Twilio)
+twilio>=9.2.0
+
+# Database
+psycopg2-binary>=2.9.0
+
+# Additional utilities
+python-dotenv>=1.0.0
